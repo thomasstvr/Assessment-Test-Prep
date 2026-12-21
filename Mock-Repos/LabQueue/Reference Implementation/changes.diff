@@ -1,0 +1,51 @@
+--- a/labqueue/store.py
++++ b/labqueue/store.py
+@@ -35,8 +35,8 @@
+ 
+     def find(self, code, attendee):
+         return self.db.execute(
+-            "SELECT * FROM registrations WHERE attendee = ? ORDER BY id LIMIT 1",
+-            (attendee,),
++            "SELECT * FROM registrations WHERE workshop = ? AND attendee = ?",
++            (code, attendee),
+         ).fetchone()
+ 
+     def roster(self, code):
+--- a/labqueue/service.py
++++ b/labqueue/service.py
+@@ -11,7 +11,7 @@
+ def identity(raw):
+     if not isinstance(raw, str) or not raw.strip():
+         raise RequestError(400, "invalid_attendee")
+-    return raw.strip()
++    return raw.strip().lower()
+ 
+ 
+ def count_confirmed(rows):
+@@ -46,8 +46,23 @@
+         if entry is None:
+             raise RequestError(404, "not_registered")
+         self.store.remove(entry["id"])
+-        return 200, {"cancelled": attendee, "promoted": None}
++        promoted = None
++        if entry["state"] == "confirmed":
++            for row in self.store.roster(code):
++                if row["state"] == "waiting":
++                    self.store.promote(row["id"])
++                    promoted = row["attendee"]
++                    break
++        return 200, {"cancelled": attendee, "promoted": promoted}
+ 
+     def summary(self, code):
+-        self.capacity(code)
+-        raise RequestError(501, "summary_unavailable")
++        capacity = self.capacity(code)
++        rows = self.store.roster(code)
++        confirmed = count_confirmed(rows)
++        return 200, {
++            "workshop": code,
++            "capacity": capacity,
++            "confirmed": confirmed,
++            "available": capacity - confirmed,
++            "waitlist": [r["attendee"] for r in rows if r["state"] == "waiting"],
++        }

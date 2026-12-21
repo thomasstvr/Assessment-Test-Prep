@@ -1,0 +1,1 @@
+"""LabQueue workshop registration service."""
