@@ -1,0 +1,9 @@
+[
+  {"method":"POST","path":"/workshops/tx/events","body":[
+    {"lab":"west","at":13,"state":"ready"},
+    {"lab":"east","at":8,"state":"failed"},
+    {"lab":"west","at":4,"state":"starting"}
+  ]},
+  {"method":"GET","path":"/workshops/tx/labs/west"},
+  {"method":"GET","path":"/workshops/tx/report","through":9}
+]
